@@ -40,6 +40,36 @@ test('карточки дня и недели показывают вид каж
   }
 });
 
+test('последняя аквааэробика отмечена для каждой группы отдельно в своём семестре', () => {
+  const date = '2026-12-14';
+  const aqua = { subject: 'Аквааэробика', time: '10:05-11:25', kind: 'пр.', room: '31', group: '23ФК-1' };
+  const firstTerm = parsePage(buildPage({ today: date, lessons: [
+    { ...aqua, weekday: 0, weeks: [0] },
+    { ...aqua, weekday: 1, weeks: [0], group: '23ФК-1, 23ФК-2' },
+    { ...aqua, weekday: 0, weeks: [1] },
+  ] }), { today: date });
+  const nextTermDate = '2027-02-08';
+  const nextTerm = parsePage(buildPage({ today: nextTermDate, lessons: [
+    { ...aqua, weekday: 0, weeks: [0] },
+  ] }), { today: nextTermDate, term: 2 });
+  const schedule = { ...firstTerm, weeks: mergeWeeks([firstTerm, nextTerm]),
+    lessons: sortLessons([...firstTerm.lessons, ...nextTerm.lessons]) };
+  const sharedDate = '2026-12-15';
+  const lastDate = '2026-12-21';
+  assert.doesNotMatch(dayCard(schedule, date), /Последняя пара/);
+  for (const card of [dayCard(schedule, sharedDate), weekCard(schedule, sharedDate)]) {
+    assert.match(card, /Последняя пара<\/b> для 23ФК-2/);
+    assert.equal(card.match(/Последняя пара/g).length, 1);
+  }
+  for (const finalDate of [lastDate, nextTermDate]) {
+    assert.match(dayCard(schedule, finalDate), /🏁 <b>Последняя пара<\/b>/);
+    assert.match(weekCard(schedule, finalDate), /🏁 <b>Последняя пара<\/b>/);
+  }
+  const incomplete = { ...schedule, sources: [{ term: 1, status: 'error' }] };
+  assert.doesNotMatch(dayCard(incomplete, sharedDate), /Последняя пара/);
+  assert.match(dayCard(incomplete, nextTermDate), /Последняя пара/);
+});
+
 test('окно между парами отмечено, обычный перерыв — нет', () => {
   // 02.09: пары в 11:55–13:15 и 15:05–16:25, между ними полтора часа сверх нормы.
   assert.match(text(dayCard(payload, '2026-09-02')), /⌛ окно 1 ч 50 мин/);
