@@ -69,3 +69,9 @@ test('настоящий шаблон разобран без потерь', t =
     }
   }
 });
+
+test('СМГ остаются в расписании до 14 декабря 2026 года', () => {
+  const lessons = extraLessons();
+  assert.ok(lessons.some(lesson => lesson.date === '2026-12-10'));
+  assert.ok(lessons.every(lesson => lesson.date < '2026-12-14'));
+});

@@ -18,11 +18,26 @@ test('карточка дня показывает пары, места и гр�
   const plain = text(card);
   assert.match(plain, /четверг, 17 сентября/);
   assert.match(plain, /Неделя 3 · 4 пары · 10:05–16:25/);
-  assert.match(plain, /10:05–11:25 · Физическая культура — пр\./);
+  assert.match(plain, /10:05–11:25 · Физическая культура — Практическое занятие/);
   // Номер аудитории и название корпуса подписаны по-разному.
   assert.match(plain, /🚪 ауд\. 31/);
   assert.match(plain, /📍 Спорткомплекс ПолесГУ/);
   assert.match(plain, /👥 26БТ-1/);
+});
+
+test('карточки дня и недели показывают вид каждой пары и выделяют зачёт', () => {
+  const date = '2026-12-14';
+  const lessons = [
+    { time: '8:30-9:50', subject: 'Аквааэробика', kind: 'лек.' },
+    { time: '10:05-11:25', subject: 'Физкультура', kind: 'зач.' },
+    { time: '11:55-13:15', subject: 'Информационный час', kind: '' },
+  ].map(lesson => ({ ...lesson, weekday: 0, weeks: [0], room: '31', group: '24М-1' }));
+  const page = parsePage(buildPage({ today: date, lessons }), { today: date });
+  for (const card of [dayCard(page, date), weekCard(page, date)]) {
+    assert.match(card, /Аквааэробика — Лекция/);
+    assert.match(card, /Физкультура — <b>Зачёт<\/b>/);
+    assert.match(card, /Информационный час — Вид занятия не указан/);
+  }
 });
 
 test('окно между парами отмечено, обычный перерыв — нет', () => {
